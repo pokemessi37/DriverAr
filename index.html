@@ -1,0 +1,1173 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DriverAR</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --black: #0a0a0a;
+            --white: #fafafa;
+            --green: #00e676;
+            --green-dim: #00c853;
+            --yellow: #ffd600;
+            --red: #ff1744;
+            --cyan: #00bcd4;
+            --purple: #7c4dff;
+            --orange: #ff6d00;
+            --gray-100: #f5f5f5;
+            --gray-200: #eeeeee;
+            --gray-400: #bdbdbd;
+            --gray-600: #757575;
+            --gray-800: #424242;
+            --surface: #ffffff;
+            --radius-sm: 8px;
+            --radius-md: 14px;
+            --radius-lg: 22px;
+            --radius-xl: 32px;
+        }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--black);
+            color: var(--black);
+            min-height: 100vh;
+            padding: 0;
+            overflow-x: hidden;
+        }
+
+        /* Background pattern */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background: 
+                radial-gradient(ellipse 60% 40% at 20% 10%, rgba(0,230,118,0.07) 0%, transparent 60%),
+                radial-gradient(ellipse 50% 35% at 85% 80%, rgba(124,77,255,0.08) 0%, transparent 55%),
+                radial-gradient(ellipse 40% 30% at 70% 20%, rgba(0,188,212,0.06) 0%, transparent 50%),
+                repeating-linear-gradient(0deg, transparent, transparent 60px, rgba(255,255,255,0.012) 60px, rgba(255,255,255,0.012) 61px),
+                repeating-linear-gradient(90deg, transparent, transparent 60px, rgba(255,255,255,0.012) 60px, rgba(255,255,255,0.012) 61px);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .app-wrapper {
+            position: relative;
+            z-index: 1;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px 16px 40px;
+        }
+
+        /* HEADER */
+        .app-header {
+            width: 100%;
+            max-width: 560px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 18px 0 28px;
+        }
+
+        .logo-block {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .logo-tag {
+            font-family: 'Syne', sans-serif;
+            font-size: 10px;
+            font-weight: 600;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            color: var(--green);
+            margin-bottom: 4px;
+        }
+
+        .logo-title {
+            font-family: 'Syne', sans-serif;
+            font-size: 34px;
+            font-weight: 800;
+            background: linear-gradient(90deg, #00e676 0%, #00bcd4 60%, #7c4dff 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            line-height: 1;
+            letter-spacing: -0.02em;
+        }
+
+        .header-badge {
+            background: rgba(0, 230, 118, 0.12);
+            border: 1px solid rgba(0, 230, 118, 0.3);
+            color: var(--green);
+            font-size: 10px;
+            font-weight: 600;
+            letter-spacing: 0.1em;
+            padding: 6px 12px;
+            border-radius: 20px;
+            text-transform: uppercase;
+        }
+
+        /* CARD */
+        .card {
+            width: 100%;
+            max-width: 560px;
+            background: var(--surface);
+            border-radius: var(--radius-xl);
+            padding: 24px;
+            margin-bottom: 16px;
+            border-left: 4px solid var(--cyan);
+            box-shadow: -4px 0 20px rgba(0,188,212,0.08);
+        }
+
+        .card-dark {
+            background: #141414;
+            border: 1px solid #222;
+        }
+
+        .section-label {
+            font-family: 'Syne', sans-serif;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            color: var(--gray-600);
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .section-label.light { color: #555; }
+        .section-label.on-dark { color: #4a5e4e; }
+
+        .section-label::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: currentColor;
+            opacity: 0.25;
+        }
+
+        /* FUEL PANEL */
+        .fuel-panel {
+            background: #eef1ee;
+            border: 1px solid #d6ddd7;
+            border-top: 2px solid rgba(0,160,80,0.45);
+            border-radius: var(--radius-xl);
+            padding: 20px 24px;
+            max-width: 560px;
+            width: 100%;
+            margin-bottom: 16px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .fuel-panel::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 60px;
+            background: linear-gradient(180deg, rgba(0,160,80,0.06) 0%, transparent 100%);
+            pointer-events: none;
+        }
+
+        .fuel-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+        }
+
+        .fuel-item {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .fuel-item label {
+            font-size: 10px;
+            font-weight: 600;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: #6b7a6e;
+        }
+
+        .fuel-item input {
+            background: #ffffff;
+            border: 1px solid #c8d4cb;
+            border-radius: var(--radius-sm);
+            color: #1a7a40;
+            font-family: 'Syne', sans-serif;
+            font-size: 13px;
+            font-weight: 700;
+            padding: 8px 10px;
+            width: 100%;
+            transition: border-color 0.2s;
+            text-align: center;
+        }
+
+        .fuel-item input:focus {
+            outline: none;
+            border-color: #00a050;
+            box-shadow: 0 0 0 3px rgba(0,160,80,0.12);
+        }
+
+        /* INPUT FORM */
+        .input-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .field.full { grid-column: 1 / -1; }
+
+        .field label {
+            font-size: 11px;
+            font-weight: 500;
+            color: var(--gray-600);
+            letter-spacing: 0.02em;
+        }
+
+        .field input,
+        .field select {
+            background: var(--gray-100);
+            border: 2px solid transparent;
+            border-radius: var(--radius-sm);
+            color: var(--black);
+            font-family: 'DM Sans', sans-serif;
+            font-size: 15px;
+            font-weight: 500;
+            padding: 12px 14px;
+            width: 100%;
+            transition: border-color 0.2s, background 0.2s;
+            -webkit-appearance: none;
+            appearance: none;
+        }
+
+        .field select {
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23757575' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 14px center;
+            padding-right: 36px;
+        }
+
+        .field input:focus,
+        .field select:focus {
+            outline: none;
+            border-color: var(--black);
+            background: white;
+        }
+
+        /* INPUT ICON ADDON */
+        .field-addon {
+            position: relative;
+        }
+
+        .field-addon input {
+            padding-left: 28px;
+        }
+
+        .field-addon::before {
+            content: '$';
+            position: absolute;
+            left: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 14px;
+            color: var(--gray-400);
+            pointer-events: none;
+        }
+
+        /* BUTTONS */
+        .btn-calc {
+            width: 100%;
+            max-width: 560px;
+            background: var(--green);
+            color: var(--black);
+            padding: 18px;
+            border: none;
+            border-radius: var(--radius-lg);
+            font-family: 'Syne', sans-serif;
+            font-size: 15px;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            cursor: pointer;
+            margin-bottom: 10px;
+            transition: transform 0.15s, box-shadow 0.15s, background 0.2s;
+            box-shadow: 0 4px 24px rgba(0, 230, 118, 0.35);
+            display: block;
+        }
+
+        .btn-calc:hover {
+            background: #1eff88;
+            transform: translateY(-1px);
+            box-shadow: 0 8px 32px rgba(0, 230, 118, 0.45);
+        }
+
+        .btn-calc:active {
+            transform: translateY(1px);
+            box-shadow: 0 2px 12px rgba(0, 230, 118, 0.25);
+        }
+
+        .btn-secondary {
+            width: 100%;
+            max-width: 560px;
+            background: transparent;
+            color: rgba(255,255,255,0.5);
+            border: 1px solid #282828;
+            padding: 13px;
+            border-radius: var(--radius-md);
+            font-family: 'DM Sans', sans-serif;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            margin-bottom: 8px;
+            transition: all 0.2s;
+            display: block;
+        }
+
+        .btn-secondary:hover {
+            border-color: rgba(255,255,255,0.2);
+            color: rgba(255,255,255,0.8);
+        }
+
+        .btn-pdf {
+            width: 100%;
+            max-width: 560px;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            color: white;
+            border: 1px solid rgba(255,255,255,0.1);
+            padding: 16px 20px;
+            border-radius: var(--radius-lg);
+            font-family: 'Syne', sans-serif;
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            cursor: pointer;
+            margin-bottom: 16px;
+            transition: all 0.25s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-pdf::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, rgba(229,57,53,0.15) 0%, rgba(255,87,34,0.1) 100%);
+            opacity: 0;
+            transition: opacity 0.25s;
+        }
+
+        .btn-pdf:hover::before { opacity: 1; }
+
+        .btn-pdf:hover {
+            border-color: rgba(229,57,53,0.5);
+            box-shadow: 0 6px 24px rgba(229,57,53,0.2), 0 0 0 1px rgba(229,57,53,0.2);
+            transform: translateY(-1px);
+        }
+
+        .btn-pdf:active { transform: translateY(1px); }
+
+        .pdf-icon {
+            width: 28px;
+            height: 28px;
+            background: linear-gradient(135deg, #e53935, #ff5722);
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            flex-shrink: 0;
+            box-shadow: 0 2px 8px rgba(229,57,53,0.4);
+        }
+
+        .pdf-text { display: flex; flex-direction: column; align-items: flex-start; }
+        .pdf-title { font-size: 13px; font-weight: 700; letter-spacing: 0.05em; line-height: 1.2; }
+        .pdf-sub { font-size: 10px; font-weight: 400; color: rgba(255,255,255,0.45); font-family: 'DM Sans', sans-serif; letter-spacing: 0.03em; }
+
+        .btn-danger {
+            background: transparent;
+            color: rgba(200,50,50,0.65);
+            border-color: rgba(200,50,50,0.25);
+        }
+
+        .btn-danger:hover {
+            border-color: rgba(200,50,50,0.45);
+            color: rgba(200,50,50,1);
+        }
+
+        .btn-limpiar {
+            margin-top: 16px;
+            background: transparent;
+            color: rgba(180,40,40,0.7);
+            border: 1px solid rgba(200,50,50,0.3);
+            transition: all 0.2s;
+        }
+
+        .btn-limpiar:hover {
+            background: rgba(220,30,30,0.08);
+            color: #cc2222;
+            border-color: rgba(200,30,30,0.6);
+            box-shadow: 0 0 12px rgba(200,30,30,0.15);
+        }
+
+        /* RESULTS */
+        .results-card {
+            display: none;
+            width: 100%;
+            max-width: 560px;
+            background: var(--surface);
+            border-radius: var(--radius-xl);
+            overflow: hidden;
+            margin-bottom: 16px;
+            page-break-inside: avoid;
+        }
+
+        .result-top {
+            background: linear-gradient(135deg, #0a0a0a 0%, #0d1a12 100%);
+            padding: 28px 24px 24px;
+            border-bottom: 1px solid rgba(0,230,118,0.15);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .result-top::after {
+            content: '';
+            position: absolute;
+            bottom: -40px; right: -40px;
+            width: 160px; height: 160px;
+            background: radial-gradient(circle, rgba(0,230,118,0.12) 0%, transparent 70%);
+            pointer-events: none;
+        }
+
+        .result-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            margin-bottom: 20px;
+        }
+
+        .status-loss { background: rgba(255,23,68,0.15); color: #ff5252; border: 1px solid rgba(255,23,68,0.3); }
+        .status-low { background: rgba(255,214,0,0.12); color: #ffd600; border: 1px solid rgba(255,214,0,0.25); }
+        .status-good { background: rgba(0,230,118,0.12); color: var(--green); border: 1px solid rgba(0,230,118,0.25); }
+
+        .neto-label {
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            color: rgba(255,255,255,0.4);
+            margin-bottom: 6px;
+        }
+
+        .neto-value {
+            font-family: 'Syne', sans-serif;
+            font-size: clamp(36px, 10vw, 52px);
+            font-weight: 800;
+            color: var(--green);
+            line-height: 1;
+            letter-spacing: -0.03em;
+        }
+
+        .result-body { padding: 24px; }
+
+        /* KPI GRID */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .kpi-card {
+            background: var(--gray-100);
+            border-radius: var(--radius-md);
+            padding: 14px 12px;
+            text-align: center;
+            border-top: 3px solid transparent;
+            transition: transform 0.2s;
+        }
+
+        .kpi-card:hover { transform: translateY(-2px); }
+
+        .kpi-card:nth-child(1) { border-top-color: var(--green); background: #f0fdf6; }
+        .kpi-card:nth-child(2) { border-top-color: var(--cyan); background: #e8f8fb; }
+        .kpi-card:nth-child(3) { border-top-color: var(--yellow); background: #fdfbec; }
+
+        .kpi-grid + .kpi-grid .kpi-card:nth-child(1) { border-top-color: var(--orange); background: #fff3ec; }
+        .kpi-grid + .kpi-grid .kpi-card:nth-child(2) { border-top-color: var(--purple); background: #f3effb; }
+
+        .kpi-val {
+            display: block;
+            font-family: 'Syne', sans-serif;
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--black);
+            margin-bottom: 4px;
+        }
+
+        .kpi-label {
+            font-size: 9px;
+            font-weight: 600;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: var(--gray-600);
+        }
+
+        .kpi-card.span2 { grid-column: span 2; }
+
+        /* CHART */
+        .chart-wrap {
+            margin-top: 20px;
+        }
+
+        canvas {
+            max-width: 100% !important;
+            height: auto !important;
+        }
+
+        /* HISTORY */
+        .history-card {
+            width: 100%;
+            max-width: 560px;
+            background: #eeecf5;
+            border: 1px solid #dcd8ed;
+            border-top: 2px solid rgba(100,60,220,0.4);
+            border-radius: var(--radius-xl);
+            padding: 24px;
+            margin-bottom: 16px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .history-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 80px;
+            background: linear-gradient(180deg, rgba(100,60,220,0.06) 0%, transparent 100%);
+            pointer-events: none;
+        }
+
+        .history-title {
+            font-family: 'Syne', sans-serif;
+            font-size: 16px;
+            font-weight: 700;
+            color: #2a1f5e;
+            margin-bottom: 4px;
+        }
+
+        .history-subtitle {
+            font-size: 12px;
+            color: #7a72a8;
+            margin-bottom: 20px;
+        }
+
+        /* DIVIDER */
+        .divider {
+            width: 100%;
+            max-width: 560px;
+            height: 1px;
+            background: #1e1e1e;
+            margin: 8px 0 16px;
+        }
+
+        /* AD */
+        .ad-space {
+            width: 100%;
+            max-width: 560px;
+            background: #111;
+            border: 1px dashed #222;
+            border-radius: var(--radius-md);
+            padding: 16px;
+            text-align: center;
+            font-size: 10px;
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            color: #333;
+            margin-bottom: 16px;
+        }
+
+        /* PRINT */
+        @media print {
+            .no-print { display: none !important; }
+            body { background: white; }
+            .app-wrapper { padding: 0; }
+            .card, .results-card { max-width: 100%; }
+        }
+
+        /* RESPONSIVE */
+        @media (max-width: 400px) {
+            .fuel-grid { grid-template-columns: repeat(2, 1fr); }
+            .input-grid { grid-template-columns: 1fr; }
+            .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+            .kpi-card.span2 { grid-column: span 2; }
+            .logo-title { font-size: 28px; }
+            .card, .fuel-panel, .history-card, .results-card, .btn-calc, .btn-secondary { border-radius: 18px; }
+        }
+
+        @media (min-width: 600px) {
+            .app-wrapper { padding: 28px 24px 56px; }
+        }
+
+        /* ANIMATIONS */
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(16px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .results-card[style*="block"] {
+            animation: fadeUp 0.35s ease forwards;
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-wrapper" id="main-report">
+
+    <!-- HEADER -->
+    <header class="app-header no-print">
+        <div class="logo-block">
+            <span class="logo-tag">Sistema de Gestión 2026</span>
+            <span class="logo-title">DriverAR</span>
+        </div>
+        <span class="header-badge">Pro</span>
+    </header>
+
+    <!-- FUEL PANEL -->
+    <div class="fuel-panel no-print">
+        <div class="section-label on-dark">⛽ Precios Hoy (ARS)</div>
+        <div class="fuel-grid">
+            <div class="fuel-item"><label>GNC</label><input type="number" id="pGNC" value="559"></div>
+            <div class="fuel-item"><label>Súper</label><input type="number" id="pSuper" value="1699"></div>
+            <div class="fuel-item"><label>Prem.</label><input type="number" id="pPrem" value="1986"></div>
+            <div class="fuel-item"><label>Diesel</label><input type="number" id="pDie" value="1763"></div>
+        </div>
+    </div>
+
+    <!-- INPUT FORM -->
+    <div class="card no-print">
+        <div class="section-label light">Datos de la Semana</div>
+        <div class="input-grid">
+            <div class="field field-addon">
+                <label>Bruto Semanal Apps</label>
+                <input type="number" id="bruto" min="0" placeholder="0">
+            </div>
+            <div class="field field-addon">
+                <label>Propinas</label>
+                <input type="number" id="propinas" min="0" value="0">
+            </div>
+            <div class="field">
+                <label>KM con Pasajero</label>
+                <input type="number" id="kmPasajero" min="0" placeholder="0">
+            </div>
+            <div class="field">
+                <label>KM Muertos (Vacío)</label>
+                <input type="number" id="kmMuerto" min="0" placeholder="0">
+            </div>
+            <div class="field">
+                <label>% Comisión App</label>
+                <input type="number" id="comision" min="0" value="25">
+            </div>
+            <div class="field">
+                <label>Horas de Trabajo</label>
+                <input type="number" id="horas" min="1" placeholder="0">
+            </div>
+            <div class="field">
+                <label>Tipo de Combustible</label>
+                <select id="tipoC">
+                    <option value="gnc">GNC</option>
+                    <option value="super">Nafta Súper</option>
+                    <option value="premium">Nafta Premium</option>
+                    <option value="diesel">Diesel</option>
+                </select>
+            </div>
+            <div class="field field-addon">
+                <label>Gastos Fijos</label>
+                <input type="number" id="fijos" min="0" value="25000">
+            </div>
+            <div class="field field-addon full">
+                <label>Otros Gastos Variables</label>
+                <input type="number" id="otrosG" min="0" value="0">
+            </div>
+        </div>
+    </div>
+
+    <!-- BUTTONS -->
+    <button class="btn-calc no-print" onclick="calcularYGuardar()">→ Calcular y Guardar Semana</button>
+    <button class="btn-pdf no-print" onclick="exportarPDF()">
+        <span class="pdf-icon">📄</span>
+        <span class="pdf-text">
+            <span class="pdf-title">Descargar Reporte PDF</span>
+            <span class="pdf-sub">Exporta tu resumen semanal</span>
+        </span>
+        <span style="margin-left:auto; opacity:0.4; font-size:16px;">↓</span>
+    </button>
+
+    <!-- RESULTS -->
+    <div class="results-card" id="results">
+        <div class="result-top">
+            <div id="statusIndicator" class="result-status"></div>
+            <div class="neto-label">Neto Semanal Real</div>
+            <div class="neto-value" id="resNeto">$0</div>
+        </div>
+
+        <div class="result-body">
+            <div class="section-label light" style="margin-bottom:14px;">Indicadores Clave</div>
+
+            <div class="kpi-grid">
+                <div class="kpi-card"><span class="kpi-val" id="resEficiencia">0%</span><span class="kpi-label">Eficiencia</span></div>
+                <div class="kpi-card"><span class="kpi-val" id="resHora">$0</span><span class="kpi-label">$/Hora</span></div>
+                <div class="kpi-card"><span class="kpi-val" id="resPunto">$0</span><span class="kpi-label">Punto Equil.</span></div>
+            </div>
+
+            <div class="kpi-grid">
+                <div class="kpi-card"><span class="kpi-val" id="resKm">$0</span><span class="kpi-label">Costo/KM</span></div>
+                <div class="kpi-card span2"><span class="kpi-val" id="resStatusSalario">Calculando...</span><span class="kpi-label">Vs. Promedio Arg.</span></div>
+            </div>
+
+            <div class="chart-wrap">
+                <div class="section-label light" style="margin-bottom:14px;">Distribución de Ingresos</div>
+                <canvas id="chartGastos"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- HISTORY -->
+    <div class="history-card">
+        <div class="history-title">Evolución Histórica</div>
+        <div class="history-subtitle">Últimas 8 semanas registradas</div>
+        <canvas id="chartEvolucion"></canvas>
+        <button class="btn-secondary btn-limpiar no-print" onclick="borrarHistorial()">🗑 Limpiar Historial</button>
+    </div>
+
+    <div class="ad-space no-print">Espacio Publicitario</div>
+
+</div>
+
+<script>
+    let chartGastos, chartEvolucion;
+    const SALARIO_REF_HORA = 3500;
+    const DESGASTE_KM = 95;
+
+    window.onload = () => {
+        const savedData = JSON.parse(localStorage.getItem('driverInputs'));
+        if(savedData) {
+            Object.keys(savedData).forEach(id => {
+                if(document.getElementById(id)) document.getElementById(id).value = savedData[id];
+            });
+        }
+        actualizarGraficoEvolucion();
+    };
+
+    function calcularYGuardar() {
+        const bruto = parseFloat(document.getElementById('bruto').value) || 0;
+        const propinas = parseFloat(document.getElementById('propinas').value) || 0;
+        const kmP = parseFloat(document.getElementById('kmPasajero').value) || 0;
+        const kmM = parseFloat(document.getElementById('kmMuerto').value) || 0;
+        const kmT = kmP + kmM;
+        const comisionVal = parseFloat(document.getElementById('comision').value) || 0;
+        const comisionPorcentaje = comisionVal / 100;
+        const horas = parseFloat(document.getElementById('horas').value) || 1;
+        const fijos = parseFloat(document.getElementById('fijos').value) || 0;
+        const otrosG = parseFloat(document.getElementById('otrosG').value) || 0;
+        const tipoC = document.getElementById('tipoC').value;
+
+        if (bruto < 0 || propinas < 0 || kmP < 0 || kmM < 0 || horas <= 0) {
+            alert("Por favor, ingresa valores válidos y positivos."); return;
+        }
+
+        const pGNC = parseFloat(document.getElementById('pGNC').value);
+        const pSup = parseFloat(document.getElementById('pSuper').value);
+        const pPre = parseFloat(document.getElementById('pPrem').value);
+        const pDie = parseFloat(document.getElementById('pDie').value);
+
+        const gastoApp = bruto * comisionPorcentaje;
+        const gastoMant = kmT * DESGASTE_KM;
+        let gastoFuel = 0;
+        if(tipoC === 'gnc') gastoFuel = (kmT / 11) * pGNC;
+        else if(tipoC === 'super') gastoFuel = (kmT / 9.5) * pSup;
+        else if(tipoC === 'premium') gastoFuel = (kmT / 9.5) * pPre;
+        else if(tipoC === 'diesel') gastoFuel = (kmT / 12) * pDie;
+
+        const ingresos = bruto + propinas;
+        const gastosOperativosSinComision = gastoMant + gastoFuel + fijos + otrosG;
+        const neto = ingresos - (gastoApp + gastosOperativosSinComision);
+
+        // FÓRMULA PUNTO EQUILIBRIO CORREGIDA
+        const puntoEquilibrio = gastosOperativosSinComision / (1 - comisionPorcentaje);
+
+        // UI KPI
+        document.getElementById('resNeto').innerText = "$" + Math.round(neto).toLocaleString('es-AR');
+        document.getElementById('resEficiencia').innerText = kmT > 0 ? Math.round((kmP/kmT)*100) + "%" : "0%";
+        const gananciaHora = neto / horas;
+        document.getElementById('resHora').innerText = "$" + Math.round(gananciaHora).toLocaleString('es-AR');
+        document.getElementById('resPunto').innerText = "$" + Math.round(puntoEquilibrio).toLocaleString('es-AR');
+        document.getElementById('resKm').innerText = kmT > 0 ? "$" + Math.round((gastoApp + gastosOperativosSinComision)/kmT) : "$0";
+
+        // COMPARACIÓN PROMEDIO ARGENTINA CORREGIDA
+        const diff = ((gananciaHora / SALARIO_REF_HORA) - 1) * 100;
+        document.getElementById('resStatusSalario').innerText = (diff > 0 ? "+" : "") + Math.round(diff) + "% vs Promedio";
+        document.getElementById('resStatusSalario').style.color = diff > 0 ? "#00e676" : "#ff1744";
+
+        // INDICADOR DE RIESGO CORREGIDO
+        const margen = ingresos > 0 ? (neto/ingresos)*100 : 0;
+        const ind = document.getElementById('statusIndicator');
+        ind.className = 'result-status';
+        if(neto < 0) {
+            ind.innerText = "🔴 Riesgo: Pérdida Neta";
+            ind.classList.add('status-loss');
+        } else if(margen < 50) {
+            ind.innerText = "🟡 Margen Bajo";
+            ind.classList.add('status-low');
+        } else if(margen < 61) {
+            ind.innerText = "🟢 Buen Margen";
+            ind.classList.add('status-good');
+        } else {
+            ind.innerText = "🟢 Excelente Margen";
+            ind.classList.add('status-good');
+        }
+
+        const dataToSave = {};
+        document.querySelectorAll('input, select').forEach(el => dataToSave[el.id] = el.value);
+        localStorage.setItem('driverInputs', JSON.stringify(dataToSave));
+
+        guardarEnHistorial(neto);
+        renderGraficoGastos(neto, gastoApp, gastoFuel, gastoMant, fijos+otrosG);
+        document.getElementById('results').style.display = 'block';
+        document.getElementById('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function renderGraficoGastos(n, a, f, m, o) {
+        const ctx = document.getElementById('chartGastos').getContext('2d');
+        if(chartGastos) chartGastos.destroy();
+        chartGastos = new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Neto', 'App', 'Combust.', 'Mant.', 'Otros'],
+                datasets: [{
+                    data: [n>0?n:0, a, f, m, o],
+                    backgroundColor: ['#00e676','#0a0a0a','#ffd600','#ff1744','#bdbdbd'],
+                    borderWidth: 0,
+                    hoverOffset: 6
+                }]
+            },
+            options: {
+                animation: false,
+                cutout: '65%',
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            font: { family: 'DM Sans', size: 11 },
+                            padding: 16,
+                            usePointStyle: true,
+                            pointStyleWidth: 8
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    function guardarEnHistorial(neto) {
+        let history = JSON.parse(localStorage.getItem('driverHistory')) || [];
+        // Usar timestamp como clave única para acumular múltiples entradas
+        const now = new Date();
+        const label = now.toLocaleDateString('es-AR', {day:'2-digit', month:'2-digit'}) 
+                    + ' ' + now.toLocaleTimeString('es-AR', {hour:'2-digit', minute:'2-digit'});
+        history.push({ date: label, neto });
+        if(history.length > 8) history.shift();
+        localStorage.setItem('driverHistory', JSON.stringify(history));
+        actualizarGraficoEvolucion();
+    }
+
+    function actualizarGraficoEvolucion() {
+        const history = JSON.parse(localStorage.getItem('driverHistory')) || [];
+        const ctx = document.getElementById('chartEvolucion').getContext('2d');
+        if(chartEvolucion) chartEvolucion.destroy();
+        chartEvolucion = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: history.map(h => h.date),
+                datasets: [{
+                    label: 'Neto Semanal ($)',
+                    data: history.map(h => h.neto),
+                    borderColor: '#6439dc',
+                    borderWidth: 2.5,
+                    pointBackgroundColor: '#6439dc',
+                    pointBorderColor: '#ffffff',
+                    pointBorderWidth: 2,
+                    pointRadius: 5,
+                    pointHoverRadius: 7,
+                    tension: 0.3,
+                    fill: true,
+                    backgroundColor: (ctx) => {
+                        const g = ctx.chart.ctx.createLinearGradient(0, 0, 0, 180);
+                        g.addColorStop(0, 'rgba(100,57,220,0.22)');
+                        g.addColorStop(1, 'rgba(100,57,220,0)');
+                        return g;
+                    }
+                }]
+            },
+            options: {
+                animation: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: (ctx) => ' $' + Math.round(ctx.parsed.y).toLocaleString('es-AR')
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: { color: 'rgba(100,57,220,0.08)' },
+                        ticks: { color: '#7a72a8', font: { size: 9, family: 'DM Sans' }, maxRotation: 35 }
+                    },
+                    y: {
+                        grid: { color: 'rgba(100,57,220,0.08)' },
+                        ticks: { color: '#7a72a8', font: { size: 10, family: 'DM Sans' } }
+                    }
+                }
+            }
+        });
+    }
+
+    function exportarPDF() {
+        // Helper: renderiza un div oculto a canvas y devuelve Promise<dataURL>
+        function renderDiv(div) {
+            return html2pdf().set({
+                html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff', logging: false }
+            }).from(div).outputImg().then(img => img.src);
+        }
+
+        const fecha = new Date().toLocaleDateString('es-AR', {day:'2-digit', month:'2-digit', year:'numeric'});
+        const hora  = new Date().toLocaleTimeString('es-AR', {hour:'2-digit', minute:'2-digit'});
+
+        // ── Recopilar datos del formulario ──────────────────────────────────
+        const val = id => document.getElementById(id)?.value || '—';
+        const fuelLabels = { gnc:'GNC', super:'Nafta Súper', premium:'Nafta Premium', diesel:'Diesel' };
+        const tipoFuel = fuelLabels[val('tipoC')] || val('tipoC');
+
+        const rowStyle = 'display:flex; justify-content:space-between; padding:9px 0; border-bottom:1px solid #f0f0f0; font-size:13px;';
+        const labelStyle = 'color:#888; font-weight:500;';
+        const valueStyle = 'font-weight:700; color:#1a1a1a;';
+
+        function makeRow(label, value) {
+            return `<div style="${rowStyle}"><span style="${labelStyle}">${label}</span><span style="${valueStyle}">${value}</span></div>`;
+        }
+
+        // ── Página 1: datos ingresados ──────────────────────────────────────
+        const page1 = document.createElement('div');
+        page1.style.cssText = 'width:700px; background:#fff; padding:48px 52px; font-family:Arial,sans-serif; box-sizing:border-box;';
+        page1.innerHTML = `
+            <!-- Header -->
+            <div style="display:flex; justify-content:space-between; align-items:flex-end; border-bottom:3px solid #0a0a0a; padding-bottom:16px; margin-bottom:32px;">
+                <div>
+                    <div style="font-size:10px; font-weight:700; letter-spacing:0.18em; color:#00a050; text-transform:uppercase; margin-bottom:6px;">Sistema de Gestión 2026</div>
+                    <div style="font-size:32px; font-weight:900; color:#0a0a0a; letter-spacing:-0.02em;">DriverAR</div>
+                </div>
+                <div style="text-align:right;">
+                    <div style="font-size:10px; color:#aaa; text-transform:uppercase; letter-spacing:0.1em;">Reporte Semanal</div>
+                    <div style="font-size:12px; color:#555; margin-top:3px; font-weight:600;">${fecha} · ${hora}</div>
+                </div>
+            </div>
+
+            <!-- Título sección -->
+            <div style="font-size:11px; font-weight:700; letter-spacing:0.18em; text-transform:uppercase; color:#aaa; margin-bottom:16px;">Hoja 1 — Datos Ingresados</div>
+
+            <!-- Bloque: Precios de combustible -->
+            <div style="background:#f5faf7; border-left:4px solid #00a050; border-radius:10px; padding:16px 20px; margin-bottom:24px;">
+                <div style="font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.12em; color:#00a050; margin-bottom:12px;">⛽ Precios de Combustible (ARS)</div>
+                <div style="display:grid; grid-template-columns:1fr 1fr 1fr 1fr; gap:12px; text-align:center;">
+                    ${[['GNC','pGNC'],['Súper','pSuper'],['Premium','pPrem'],['Diesel','pDie']].map(([l,id])=>`
+                    <div style="background:#fff; border-radius:8px; padding:10px; border:1px solid #e0ede6;">
+                        <div style="font-size:10px; color:#888; margin-bottom:4px;">${l}</div>
+                        <div style="font-size:15px; font-weight:800; color:#00803a;">$${Number(val(id)).toLocaleString('es-AR')}</div>
+                    </div>`).join('')}
+                </div>
+            </div>
+
+            <!-- Bloque: Ingresos -->
+            <div style="background:#f8faff; border-left:4px solid #00bcd4; border-radius:10px; padding:16px 20px; margin-bottom:24px;">
+                <div style="font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.12em; color:#00bcd4; margin-bottom:12px;">💰 Ingresos</div>
+                ${makeRow('Bruto Semanal Apps', '$' + Number(val('bruto')).toLocaleString('es-AR'))}
+                ${makeRow('Propinas', '$' + Number(val('propinas')).toLocaleString('es-AR'))}
+                ${makeRow('% Comisión App', val('comision') + '%')}
+            </div>
+
+            <!-- Bloque: Actividad -->
+            <div style="background:#fffbf0; border-left:4px solid #ffd600; border-radius:10px; padding:16px 20px; margin-bottom:24px;">
+                <div style="font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.12em; color:#b8960a; margin-bottom:12px;">🚗 Actividad</div>
+                ${makeRow('KM con Pasajero', val('kmPasajero') + ' km')}
+                ${makeRow('KM Muertos (Vacío)', val('kmMuerto') + ' km')}
+                ${makeRow('KM Totales', (Number(val('kmPasajero')) + Number(val('kmMuerto'))) + ' km')}
+                ${makeRow('Horas de Trabajo', val('horas') + ' hs')}
+                ${makeRow('Tipo de Combustible', tipoFuel)}
+            </div>
+
+            <!-- Bloque: Gastos -->
+            <div style="background:#fff5f5; border-left:4px solid #ff6d00; border-radius:10px; padding:16px 20px; margin-bottom:32px;">
+                <div style="font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.12em; color:#cc4400; margin-bottom:12px;">📋 Gastos</div>
+                ${makeRow('Gastos Fijos', '$' + Number(val('fijos')).toLocaleString('es-AR'))}
+                ${makeRow('Otros Gastos Variables', '$' + Number(val('otrosG')).toLocaleString('es-AR'))}
+            </div>
+
+            <!-- Footer pag 1 -->
+            <div style="text-align:center; font-size:10px; color:#ccc; border-top:1px solid #eee; padding-top:14px;">
+                DriverAR — Sistema de Gestión para Conductores · Página 1 de 2
+            </div>
+        `;
+
+        // ── Página 2: resultados ────────────────────────────────────────────
+        const netoText   = document.getElementById('resNeto').innerText;
+        const statusText = document.getElementById('statusIndicator').innerText;
+        const efic       = document.getElementById('resEficiencia').innerText;
+        const horaVal    = document.getElementById('resHora').innerText;
+        const punto      = document.getElementById('resPunto').innerText;
+        const km         = document.getElementById('resKm').innerText;
+        const salario    = document.getElementById('resStatusSalario').innerText;
+
+        // Capturar gráficos como imágenes antes de crear el HTML
+        const gastoCanvas = document.getElementById('chartGastos');
+        const evolCanvas  = document.getElementById('chartEvolucion');
+        const gastoImg = (gastoCanvas && gastoCanvas.width > 0) ? gastoCanvas.toDataURL('image/png', 1.0) : '';
+        const evolImg  = (evolCanvas  && evolCanvas.width  > 0) ? evolCanvas.toDataURL('image/png', 1.0)  : '';
+
+        const page2 = document.createElement('div');
+        page2.style.cssText = 'width:700px; background:#fff; padding:48px 52px; font-family:Arial,sans-serif; box-sizing:border-box;';
+        page2.innerHTML = `
+            <!-- Header -->
+            <div style="display:flex; justify-content:space-between; align-items:flex-end; border-bottom:3px solid #0a0a0a; padding-bottom:16px; margin-bottom:28px;">
+                <div>
+                    <div style="font-size:10px; font-weight:700; letter-spacing:0.18em; color:#00a050; text-transform:uppercase; margin-bottom:6px;">Sistema de Gestión 2026</div>
+                    <div style="font-size:32px; font-weight:900; color:#0a0a0a; letter-spacing:-0.02em;">DriverAR</div>
+                </div>
+                <div style="text-align:right;">
+                    <div style="font-size:10px; color:#aaa; text-transform:uppercase; letter-spacing:0.1em;">Reporte Semanal</div>
+                    <div style="font-size:12px; color:#555; margin-top:3px; font-weight:600;">${fecha} · ${hora}</div>
+                </div>
+            </div>
+
+            <div style="font-size:11px; font-weight:700; letter-spacing:0.18em; text-transform:uppercase; color:#aaa; margin-bottom:20px;">Hoja 2 — Resultados</div>
+
+            <!-- Neto destacado -->
+            <div style="background:#0d1a12; border-radius:14px; padding:22px 24px; margin-bottom:18px; display:flex; align-items:center; justify-content:space-between;">
+                <div>
+                    <div style="font-size:10px; font-weight:700; letter-spacing:0.15em; text-transform:uppercase; color:rgba(255,255,255,0.4); margin-bottom:6px;">NETO SEMANAL REAL</div>
+                    <div style="font-size:42px; font-weight:900; color:#00e676; letter-spacing:-0.03em;">${netoText}</div>
+                </div>
+                <div style="background:rgba(0,230,118,0.15); border:1px solid rgba(0,230,118,0.35); border-radius:20px; padding:6px 16px; font-size:12px; font-weight:700; color:#00e676;">${statusText}</div>
+            </div>
+
+            <!-- KPIs fila 1 -->
+            <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin-bottom:10px;">
+                ${[['Eficiencia', efic, '#00e676'],['$/Hora', horaVal, '#00bcd4'],['Punto Equil.', punto, '#ffd600']].map(([l,v,c])=>`
+                <div style="background:#f8f9fa; border-top:3px solid ${c}; border-radius:10px; padding:14px; text-align:center;">
+                    <div style="font-size:16px; font-weight:800; color:#0a0a0a; margin-bottom:4px;">${v}</div>
+                    <div style="font-size:9px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; color:#888;">${l}</div>
+                </div>`).join('')}
+            </div>
+
+            <!-- KPIs fila 2 -->
+            <div style="display:grid; grid-template-columns:1fr 2fr; gap:10px; margin-bottom:22px;">
+                <div style="background:#f8f9fa; border-top:3px solid #ff6d00; border-radius:10px; padding:14px; text-align:center;">
+                    <div style="font-size:16px; font-weight:800; color:#0a0a0a; margin-bottom:4px;">${km}</div>
+                    <div style="font-size:9px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; color:#888;">Costo/KM</div>
+                </div>
+                <div style="background:#f8f9fa; border-top:3px solid #7c4dff; border-radius:10px; padding:14px; text-align:center;">
+                    <div style="font-size:16px; font-weight:800; color:#0a0a0a; margin-bottom:4px;">${salario}</div>
+                    <div style="font-size:9px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; color:#888;">Vs. Promedio Arg.</div>
+                </div>
+            </div>
+
+            <!-- Gráfico distribución -->
+            ${gastoImg ? `
+            <div style="margin-bottom:22px;">
+                <div style="font-size:10px; font-weight:700; letter-spacing:0.15em; text-transform:uppercase; color:#aaa; margin-bottom:10px; padding-bottom:8px; border-bottom:1px solid #eee;">Distribución de Ingresos</div>
+                <img src="${gastoImg}" style="width:100%; display:block; border-radius:10px;" />
+            </div>` : ''}
+
+            <!-- Gráfico evolución -->
+            ${evolImg ? `
+            <div style="margin-bottom:24px;">
+                <div style="font-size:10px; font-weight:700; letter-spacing:0.15em; text-transform:uppercase; color:#aaa; margin-bottom:10px; padding-bottom:8px; border-bottom:1px solid #eee;">Evolución Histórica</div>
+                <img src="${evolImg}" style="width:100%; display:block; border-radius:10px;" />
+            </div>` : ''}
+
+            <!-- Footer pag 2 -->
+            <div style="text-align:center; font-size:10px; color:#ccc; border-top:1px solid #eee; padding-top:14px;">
+                DriverAR — Sistema de Gestión para Conductores · Página 2 de 2
+            </div>
+        `;
+
+        // ── Renderizar y combinar con jsPDF ────────────────────────────────
+        const wrapper = document.createElement('div');
+        wrapper.style.cssText = 'position:fixed; left:-9999px; top:0; z-index:-1; background:#fff;';
+        wrapper.appendChild(page1);
+        wrapper.appendChild(page2);
+        document.body.appendChild(wrapper);
+
+        const cfg = { scale: 2, useCORS: true, backgroundColor: '#ffffff', logging: false };
+
+        html2canvas(page1, cfg).then(canvas1 => {
+            html2canvas(page2, cfg).then(canvas2 => {
+                const { jsPDF } = window.jspdf;
+                const pdf = new jsPDF({ unit: 'pt', format: 'a4', orientation: 'portrait' });
+
+                const pageW = pdf.internal.pageSize.getWidth();
+                const pageH = pdf.internal.pageSize.getHeight();
+
+                // Página 1 — escalar para que quepa exactamente en la hoja
+                const img1 = canvas1.toDataURL('image/jpeg', 0.95);
+                const ratio1 = canvas1.height / canvas1.width;
+                const drawH1 = Math.min(pageW * ratio1, pageH);
+                pdf.addImage(img1, 'JPEG', 0, 0, pageW, drawH1);
+
+                // Página 2
+                pdf.addPage();
+                const img2 = canvas2.toDataURL('image/jpeg', 0.95);
+                const ratio2 = canvas2.height / canvas2.width;
+                const drawH2 = Math.min(pageW * ratio2, pageH);
+                pdf.addImage(img2, 'JPEG', 0, 0, pageW, drawH2);
+
+                pdf.save('Reporte-DriverAR-2026.pdf');
+                document.body.removeChild(wrapper);
+            });
+        });
+    }
+
+    function borrarHistorial() {
+        if(confirm("¿Borrar todo el historial?")) {
+            localStorage.removeItem('driverHistory');
+            actualizarGraficoEvolucion();
+        }
+    }
+</script>
+</body>
+</html>
